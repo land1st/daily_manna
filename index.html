@@ -110,7 +110,7 @@ textarea,input[type=text],input[type=date],input[type=number],input[type=url],se
 input[type=text],input[type=date],input[type=number],input[type=url],select{min-height:44px;padding-top:0;padding-bottom:0}
 textarea{resize:none;overflow:hidden;display:block}
 .qq{font-weight:700;color:var(--ink)}
-.qsv{display:flex;align-items:center;gap:14px;margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+.qsv{display:flex;align-items:center;flex-wrap:wrap;gap:12px 14px;margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
 .ro{white-space:pre-wrap;line-height:1.7;font-size:15px;color:var(--ink2)}
 .ro.empty{color:var(--sub)}
 .frow{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line)}
@@ -696,6 +696,103 @@ function vCal(){
   }
   return h+'</div><div class="calf"><button class="btn ghost sm" data-act="calpick" data-d="'+TODAY+'">오늘</button><button class="btn ghost sm" data-act="calclose">닫기</button></div></div></div>';
 }
+/* ---------- 큐티 PDF 공유 ---------- */
+var PDFF="'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR',sans-serif";
+function loadImg(src){return new Promise(function(res){if(!src)return res(null);var im=new Image();im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=src})}
+function wrapTxt(c,t,mw){
+  var out=[];
+  String(t).split('\n').forEach(function(p){
+    if(!p.trim()){out.push('');return}
+    var cur='';
+    p.split(/(\s+)/).forEach(function(tok){
+      if(!tok)return;
+      if(c.measureText(cur+tok).width<=mw){cur+=tok;return}
+      if(cur.trim()){out.push(cur.replace(/\s+$/,''));cur=''}
+      tok=tok.replace(/^\s+/,'');if(!tok)return;
+      if(c.measureText(tok).width<=mw){cur=tok;return}
+      for(var i=0;i<tok.length;i++){var ch=tok.charAt(i);if(c.measureText(cur+ch).width>mw){out.push(cur);cur=ch}else cur+=ch}
+    });
+    out.push(cur.replace(/\s+$/,''));
+  });
+  return out;
+}
+async function buildQtPages(d){
+  var q=S.qt[d]||{},W=1240,H=1754,M=96,CW=W-2*M,NAVY='#2C3E7A',INK='#23262F',pages=[],cvs,c,y;
+  try{if(document.fonts&&document.fonts.load){await document.fonts.load('700 30px Pretendard');await document.fonts.load('400 30px Pretendard')}}catch(e){}
+  function np(){cvs=document.createElement('canvas');cvs.width=W;cvs.height=H;c=cvs.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);pages.push(cvs);y=M}
+  function room(h){if(y+h>H-130)np()}
+  function line(t,font,col,lh,x){room(lh);c.font=font;c.fillStyle=col;c.fillText(t,x==null?M:x,y+lh*0.72);y+=lh}
+  function para(txt,size,lh,x0,w,col){
+    String(txt).split('\n').forEach(function(src){
+      var bold=/^\s*\d+\.\s/.test(src),f=(bold?'700 ':'400 ')+size+'px '+PDFF;c.font=f;
+      wrapTxt(c,src,w).forEach(function(l){line(l,f,bold?'#14161C':(col||INK),lh,x0)});
+    });
+  }
+  function head(t){room(150);y+=34;c.fillStyle=NAVY;c.fillRect(M,y+6,8,36);line(t,'800 38px '+PDFF,NAVY,52,M+26);y+=10}
+  var list=banList(),bn=list.length?list[Math.min(S.banI||0,list.length-1)]:'',img=await loadImg(bn);
+  np();y=0;
+  if(img){var bh=600,sc=Math.max(W/img.width,bh/img.height),iw=img.width*sc,ih=img.height*sc;c.save();c.beginPath();c.rect(0,0,W,bh);c.clip();c.drawImage(img,(W-iw)/2,(bh-ih)/2,iw,ih);c.restore();y=bh+64}
+  else{c.fillStyle='#EEF1FA';c.fillRect(0,0,W,220);c.fillStyle=NAVY;c.font='800 54px '+PDFF;c.fillText('Daily Manna',M,128);y=220+64}
+  line(pd(d).getFullYear()+'년 '+kdate(d),'500 30px '+PDFF,'#7A8094',44);y+=6;
+  var title=q.title||'',pass=q.passage||'';
+  if(title){c.font='800 60px '+PDFF;wrapTxt(c,title,CW).forEach(function(l){line(l,'800 60px '+PDFF,'#14161C',82)})}
+  if(pass){y+=4;line(pass,'650 36px '+PDFF,NAVY,56)}
+  y+=14;c.fillStyle='#E4E7F0';c.fillRect(M,y,CW,2);y+=18;
+  if(q.verses&&q.verses.length){
+    head('본문');
+    q.verses.forEach(function(v){
+      var f='400 31px '+PDFF;c.font=f;var ls=wrapTxt(c,v[1],CW-70);
+      ls.forEach(function(l,i){room(52);if(i===0){c.font='700 24px '+PDFF;c.fillStyle=NAVY;c.fillText(v[0],M,y+36)}line(l,f,INK,52,M+70)});
+      y+=8;
+    });
+  }
+  [['내용관찰',q.observe],['연구와 묵상',q.think],['느낀점',q.feel],['결단과 적용',q.apply],['기도',q.pray]].forEach(function(s){
+    if(s[1]&&String(s[1]).trim()){head(s[0]);para(s[1],31,52,M,CW)}
+  });
+  var n=pages.length;
+  pages.forEach(function(p,i){
+    var x=p.getContext('2d');x.fillStyle='#E4E7F0';x.fillRect(M,H-104,CW,2);
+    x.font='600 24px '+PDFF;x.fillStyle='#8A90A6';x.fillText('Daily Manna',M,H-60);
+    var t=(i+1)+' / '+n;x.textAlign='right';x.fillText(t,W-M,H-60);x.textAlign='left';
+  });
+  return pages;
+}
+function pdfFrom(pages){
+  var enc=new TextEncoder(),parts=[],off=0,xr=[];
+  function add(x){var b=typeof x==='string'?enc.encode(x):x;parts.push(b);off+=b.length}
+  add('%PDF-1.4\n');
+  var N=pages.length,kids=[];for(var i=0;i<N;i++)kids.push((3+3*i)+' 0 R');
+  xr[1]=off;add('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  xr[2]=off;add('2 0 obj\n<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+N+' >>\nendobj\n');
+  pages.forEach(function(p,i){
+    var b64=p.toDataURL('image/jpeg',.88).split(',')[1],bin=atob(b64),u=new Uint8Array(bin.length);
+    for(var k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+    var pn=3+3*i,cn=4+3*i,im=5+3*i,cs='q 595 0 0 842 0 0 cm /Im0 Do Q';
+    xr[pn]=off;add(pn+' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 '+im+' 0 R >> >> /Contents '+cn+' 0 R >>\nendobj\n');
+    xr[cn]=off;add(cn+' 0 obj\n<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream\nendobj\n');
+    xr[im]=off;add(im+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+p.width+' /Height '+p.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+u.length+' >>\nstream\n');add(u);add('\nendstream\nendobj\n');
+  });
+  var total=3+3*N,xo=off,t='xref\n0 '+total+'\n0000000000 65535 f \n';
+  for(var j=1;j<total;j++)t+=('0000000000'+xr[j]).slice(-10)+' 00000 n \n';
+  add(t+'trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xo+'\n%%EOF');
+  return new Blob(parts,{type:'application/pdf'});
+}
+async function shareQtPdf(){
+  var d=S.date,q=S.qt[d]||{};
+  if(!(q.title||q.passage||q.observe||q.think||q.feel||q.apply||(q.verses&&q.verses.length))){stat('공유할 큐티 내용이 아직 없어요');return}
+  stat('PDF를 만들고 있어요…');
+  try{
+    var blob=pdfFrom(await buildQtPages(d)),name='큐티 '+d+'.pdf',file=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:'Daily Manna 큐티 '+kdate(d)});stat('PDF를 공유했어요');return}
+      catch(e){if(e&&e.name==='AbortError'){stat('');return}}
+    }
+    var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.target='_blank';document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+    stat('PDF를 저장했어요. 파일을 카카오톡이나 문자로 보내 주세요');
+  }catch(e){stat('PDF를 만들지 못했어요. 다시 시도해 주세요')}
+}
+
 function vToday(){
   var d=S.date,isT=d===TODAY,q=S.qt[d]||{};
   var h=noDb()+'<div class="hd"><div><div class="k">'+pd(d).getFullYear()+'년'+(isT?' · 오늘':'')+'</div><h1>'+kdate(d)+'</h1></div><div class="tools">'+saveBar()+
@@ -709,7 +806,7 @@ function vToday(){
   h+='<label class="lab qh">느낀점</label>'+fld('qt.feel',q.feel||'',3);
   h+='<label class="lab qh">결단과 적용</label>'+fld('qt.apply',q.apply||'',3);
   if(q.pray)h+='<label class="lab qh">기도<small>이전 기록</small></label>'+fld('qt.pray',q.pray||'',2);
-  if(ED())h+='<div class="qsv"><button class="btn" data-act="qtsave">'+(isT?'오늘':kdate(d))+' 큐티 저장하기</button><span class="stat stat-save">'+esc(S.msg||'')+'</span></div>';
+  h+='<div class="qsv">'+(ED()?'<button class="btn" data-act="qtsave">'+(isT?'오늘':kdate(d))+' 큐티 저장하기</button>':'')+'<button class="btn ghost" data-act="qtpdf">PDF로 공유하기</button><span class="stat stat-save">'+esc(S.msg||'')+'</span></div>';
   h+='</section>';
   h+='<div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:24px">'+cardRead(d)+cardSunMini()+'</div></div>';
   return h;
@@ -883,7 +980,7 @@ function vPlan(){
 
 
 /* ---------- 설정 ---------- */
-var VER='1.7.6';
+var VER='1.8.0';
 function getMode(){try{return localStorage.getItem('wn-theme')||'system'}catch(e){return'system'}}
 function setMode(m){S.theme=m;try{localStorage.setItem('wn-theme',m)}catch(e){}applyTheme()}
 function applyTheme(){
@@ -1077,6 +1174,7 @@ document.addEventListener('click',function(ev){
   if(a==='glogout'){window.wnSync.logout();return}
   if(a==='gsync'){window.wnSync.now();return}
   if(a==='fulltg'){S.full=!S.full;render(true);return}
+  if(a==='qtpdf'){shareQtPdf();return}
   if(a==='share'){
     if(navigator.share){navigator.share({title:'Daily Manna',text:SHARE_TXT,url:SHARE_URL}).catch(function(e){if(e&&e.name!=='AbortError')shMsg('공유하지 못했어요. 링크 복사를 이용해 주세요')})}
     else copyText(SHARE_TXT+' '+SHARE_URL).then(function(){shMsg('이 기기는 공유창을 지원하지 않아 링크를 복사했어요')},function(){shMsg('공유하지 못했어요. 링크를 직접 복사해 주세요')});
