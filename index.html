@@ -72,6 +72,19 @@ button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit
 .cd.sel{background:var(--navy);color:#fff}
 .cd i{position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--amber)}
 .calf{display:flex;justify-content:space-between;margin-top:12px}
+.scal{margin:10px 0 6px;background:var(--card);border-radius:14px;padding:12px 10px 8px}
+.sch{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;font-size:13px}
+.sch button{border:0;background:none;width:26px;height:26px;border-radius:8px;font-size:16px;color:var(--sub);cursor:pointer}
+.sch button:hover{background:rgba(75,47,140,.0);background:var(--chip)}
+.scg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.scw{font-size:11px;color:var(--sub);padding:3px 0}.scw.su,.scd.su{color:#D2554C}
+.scd{position:relative;width:28px;height:28px;margin:1px auto;padding:0;border:0;border-radius:50%;background:none;font-size:12px;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.scd:hover{background:var(--chip)}
+.scd.td{font-weight:800;color:var(--acc)}.scd.sel{background:var(--navy);color:#fff}
+.scd i{position:absolute;bottom:2px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--amber)}
+@media(min-width:900px){.calov{align-items:center}.calsh{border-radius:24px;max-width:400px;padding-bottom:18px}}
+#side{overflow-y:auto}
+.devft{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);text-align:center;font-size:13px;color:var(--sub)}
 .ban{position:relative;margin:0 0 18px}
 .bsl{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:22px;-webkit-overflow-scrolling:touch}
 .bsl::-webkit-scrollbar{display:none}
@@ -319,7 +332,7 @@ function ED(){return mq.matches}
 
 /* ---------- 저장 ---------- */
 var W={};
-function stat(t){S.msg=t;var e=document.querySelectorAll('.stat-save');for(var i=0;i<e.length;i++)e[i].textContent=t}
+function stat(t){S.msg=t;if(/삭제/.test(t))setTimeout(function(){if(S.msg===t)stat('')},3000);var e=document.querySelectorAll('.stat-save');for(var i=0;i<e.length;i++)e[i].textContent=t}
 function put(path,get,delay){
   if(!S.db){stat('저장소에 연결되지 않았어요');return}
   var w=W[path]||(W[path]={t:0,busy:false,dirty:false});
@@ -464,6 +477,18 @@ function vBanSet(){
   }
   return h+'</div>'+(ED()?'':'<div class="s" style="margin-top:10px">이미지는 PC에서 넣을 수 있어요.</div>')+'</section>';
 }
+var SHARE_URL='https://land1st.github.io/daily_manna/',SHARE_TXT='Daily Manna – 큐티, 성경 통독, 주일 말씀을 한곳에 모은 나만의 성경 노트예요.';
+function vAbout(){
+  return'<section class="card"><h3>앱 소개</h3><div class="s" style="margin:2px 0 14px;line-height:1.7">Daily Manna는 매일의 큐티와 1년 성경 통독, 주일 말씀을 한곳에 기록하는 나만의 성경 노트예요. 가까운 사람에게 소개해 보세요.</div>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="share">공유하기</button><a class="btn ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="sms:&body='+encodeURIComponent(SHARE_TXT+' '+SHARE_URL)+'">문자로 보내기</a><button class="btn ghost" data-act="copylink">링크 복사</button></div>'+
+  '<div class="s" id="shmsg" style="margin-top:10px;min-height:18px" role="status"></div>'+
+  '<div class="devft">개발자 land1st · powered by Claude</div></section>';
+}
+function shMsg(t){var e=document.getElementById('shmsg');if(e)e.textContent=t}
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t);
+  return new Promise(function(res,rej){try{var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();var ok=document.execCommand('copy');document.body.removeChild(a);ok?res():rej()}catch(e){rej(e)}});
+}
 function vProf(){
   var p=S.prof||{};
   var h='<section class="card"><h3>프로필</h3><div class="s" style="margin:2px 0 12px">PC에서 입력하면 사이드바에 보여요.</div>';
@@ -475,10 +500,22 @@ function vProf(){
   }
   return h+'</section>';
 }
+function sideCal(){
+  var b=pd(S.date),c=S.scal||(S.scal={y:b.getFullYear(),m:b.getMonth()}),y=c.y,m=c.m,first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
+  var h='<div class="scal"><div class="sch"><button data-act="scmv" data-v="-1" aria-label="이전 달">‹</button><b>'+y+'년 '+(m+1)+'월</b><button data-act="scmv" data-v="1" aria-label="다음 달">›</button></div><div class="scg">';
+  '일월화수목금토'.split('').forEach(function(w,i){h+='<span class="scw'+(i===0?' su':'')+'">'+w+'</span>'});
+  for(var i=0;i<first;i++)h+='<span></span>';
+  for(var d=1;d<=last;d++){
+    var ds_=y+'-'+pad(m+1)+'-'+pad(d);
+    h+='<button class="scd'+(ds_===TODAY?' td':'')+(ds_===S.date?' sel':'')+((first+d-1)%7===0?' su':'')+'" data-act="scpick" data-d="'+ds_+'" aria-label="'+(m+1)+'월 '+d+'일'+(hasQt(ds_)?' 기록 있음':'')+'">'+d+(hasQt(ds_)?'<i></i>':'')+'</button>';
+  }
+  return h+'</div></div>';
+}
 function shell(){
   var h='<h2>Daily Manna</h2>';
   h+=profBlock(true);
   NAV.forEach(function(n){h+='<a class="nav'+(S.route===n[0]?' on':'')+'" href="#'+n[0]+'">'+IC[n[0]]+n[1]+'</a>'});
+  h+=sideCal();
   h+='<div class="mini"><div class="t">전체 통독</div><div class="n">'+pct()+'%</div><div class="bar"><i style="width:'+pct()+'%"></i></div><div class="t" style="margin-top:8px">'+S.done.size+' / '+TOT+'장</div></div>';
   if(window.wnSync){var y=window.wnSync,lb=!y.logged?'이 기기에만 저장 중':(y.authNeeded?'Drive 로그인 필요':(y.busy?'Drive 동기화 중…':'Drive 연결됨'));h=h.replace('<div class="mini">','<div class="mini">')+'<a href="#settings" class="s" style="display:block;margin-top:10px;font-size:12px;color:var(--sub);text-align:center">'+lb+'</a>'}
   document.getElementById('side').innerHTML=h;
@@ -662,8 +699,8 @@ function vCal(){
 function vToday(){
   var d=S.date,isT=d===TODAY,q=S.qt[d]||{};
   var h=noDb()+'<div class="hd"><div><div class="k">'+pd(d).getFullYear()+'년'+(isT?' · 오늘':'')+'</div><h1>'+kdate(d)+'</h1></div><div class="tools">'+saveBar()+
-   (ED()?'<button class="btn ghost sm" data-act="dprev" aria-label="전날">‹</button><button class="btn ghost sm" data-act="dnext" aria-label="다음 날">›</button>':'<button class="btn ghost sm calbtn" data-act="calopen" aria-label="달력 열기">'+CALIC+'</button>')+(isT?'':'<button class="btn ghost sm" data-act="dtoday">오늘로</button>')+'</div></div>'+(ED()?'':vBanner())+'<div class="cols">';
-  if(!ED()&&S.cal)h+=vCal();
+   '<button class="btn ghost sm calbtn" data-act="calopen" aria-label="달력 열기">'+CALIC+'</button>'+(isT?'':'<button class="btn ghost sm" data-act="dtoday">오늘로</button>')+'</div></div>'+(ED()?'':vBanner())+'<div class="cols">';
+  if(S.cal)h+=vCal();
   h+='<section class="card" style="flex:1.5 1 440px"><h3>큐티</h3><label class="frow" style="margin-top:12px"><span>제목</span>'+inp('qt.title',q.title||'','예: 복음의 빛, 그리스도를 전파하라')+'</label>';
   h+='<label class="frow"><span>본문</span>'+inp('qt.passage',q.passage||'','예: 고린도후서 4:1~6')+'</label>';
   h+=vBq()+vVerses(q);
@@ -846,7 +883,7 @@ function vPlan(){
 
 
 /* ---------- 설정 ---------- */
-var VER='1.7.3';
+var VER='1.7.6';
 function getMode(){try{return localStorage.getItem('wn-theme')||'system'}catch(e){return'system'}}
 function setMode(m){S.theme=m;try{localStorage.setItem('wn-theme',m)}catch(e){}applyTheme()}
 function applyTheme(){
@@ -978,7 +1015,7 @@ function vSettings(){
    '<div class="kv"><b>저장</b><span>'+(window.wnSync?'이 기기에 저장되고, Google로 로그인하면 내 Drive에도 보관돼요. 같은 계정으로 로그인하면 PC와 폰이 같은 기록을 봐요.':'내 claude.ai 계정에 저장돼요. 같은 계정으로 열면 PC와 폰이 같은 기록을 봐요. 다른 사람은 볼 수 없어요.')+'</span></div>'+
    '<div class="kv"><b>통독</b><span>창세기부터 하루 정한 장수씩 읽거나, 스캔한 통독표 날짜대로 읽어요. 읽은 장은 진도 화면에 칸으로 쌓여요. 며칠치를 한꺼번에 읽었다면 오늘 화면에서 한 번에 표시할 수 있어요.</span></div>'+
    '<div class="kv"><b>영상</b><span>주일 말씀에 유튜브 링크를 붙여 두면 버튼으로 열려요.</span></div></section>';
-  return h+'</div></div>';
+  return h+vAbout()+'</div></div>';
 }
 
 /* ---------- 배너 슬라이드 ---------- */
@@ -1003,7 +1040,7 @@ function render(force){
 function grow(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
 function growAll(){var a=document.querySelectorAll('#main textarea');for(var i=0;i<a.length;i++)grow(a[i])}
 window.addEventListener('resize',growAll);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(growAll);
-function route(){S.cal=null;var h=(location.hash||'#today').slice(1);S.route=VIEWS[h]?h:'today';S.confirmDel=false;S.confReset=false;S.confYear=false;S.expText='';render(true);window.scrollTo(0,0)}
+function route(){S.cal=null;S.scal=null;var h=(location.hash||'#today').slice(1);S.route=VIEWS[h]?h:'today';S.confirmDel=false;S.confReset=false;S.confYear=false;S.expText='';render(true);window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 if(mq.addEventListener)mq.addEventListener('change',function(){render(true)});
 
@@ -1040,6 +1077,13 @@ document.addEventListener('click',function(ev){
   if(a==='glogout'){window.wnSync.logout();return}
   if(a==='gsync'){window.wnSync.now();return}
   if(a==='fulltg'){S.full=!S.full;render(true);return}
+  if(a==='share'){
+    if(navigator.share){navigator.share({title:'Daily Manna',text:SHARE_TXT,url:SHARE_URL}).catch(function(e){if(e&&e.name!=='AbortError')shMsg('공유하지 못했어요. 링크 복사를 이용해 주세요')})}
+    else copyText(SHARE_TXT+' '+SHARE_URL).then(function(){shMsg('이 기기는 공유창을 지원하지 않아 링크를 복사했어요')},function(){shMsg('공유하지 못했어요. 링크를 직접 복사해 주세요')});
+    return}
+  if(a==='copylink'){copyText(SHARE_URL).then(function(){shMsg('링크를 복사했어요')},function(){shMsg('복사하지 못했어요: '+SHARE_URL)});return}
+  if(a==='scmv'){var sc=S.scal,nn=sc.m+ +el.dataset.v;S.scal={y:sc.y+(nn<0?-1:nn>11?1:0),m:(nn+12)%12};shell();return}
+  if(a==='scpick'){S.date=el.dataset.d;S.scal=null;if(S.route!=='today'){location.hash='#today'}else render(true);return}
   if(a==='calopen'){var cd=pd(S.date);S.cal={y:cd.getFullYear(),m:cd.getMonth()};render(true);return}
   if(a==='calclose'){if(ev.target!==el&&!el.classList.contains('btn'))return;S.cal=null;render(true);return}
   if(a==='calmv'&&S.cal){var nm=S.cal.m+ +el.dataset.v;S.cal={y:S.cal.y+(nm<0?-1:nm>11?1:0),m:(nm+12)%12};render(true);return}
