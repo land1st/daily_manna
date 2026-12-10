@@ -593,7 +593,6 @@ function vToday(){
    '<button class="btn ghost sm" data-act="dprev" aria-label="전날">‹</button><button class="btn ghost sm" data-act="dnext" aria-label="다음 날">›</button>'+(isT?'':'<button class="btn ghost sm" data-act="dtoday">오늘로</button>')+'</div></div><div class="cols">';
   h+='<section class="card" style="flex:1.5 1 440px"><h3>큐티</h3><label class="frow" style="margin-top:12px"><span>제목</span>'+inp('qt.title',q.title||'','예: 복음의 빛, 그리스도를 전파하라')+'</label>';
   h+='<label class="frow"><span>본문</span>'+inp('qt.passage',q.passage||'','예: 고린도후서 4:1~6')+'</label>';
-  h+='<label class="frow"><span>찬송</span>'+inp('qt.hymn',q.hymn||'','예: 321장')+'</label>';
   h+=vBq()+vVerses(q);
   h+='<label class="lab qh">내용관찰</label>'+fld('qt.observe',q.observe||'',4);
   h+='<label class="lab qh">연구와 묵상</label>'+fld('qt.think',q.think||'',4);
@@ -773,7 +772,7 @@ function vPlan(){
 
 
 /* ---------- 설정 ---------- */
-var VER='1.6.1';
+var VER='1.6.2';
 function getMode(){try{return localStorage.getItem('wn-theme')||'system'}catch(e){return'system'}}
 function setMode(m){S.theme=m;try{localStorage.setItem('wn-theme',m)}catch(e){}applyTheme()}
 function applyTheme(){
@@ -872,7 +871,7 @@ function vSync(){
   return h;
 }
 function vSettings(){
-  var h=noDb()+'<div class="hd"><div><div class="k">이 기기와 내 기록</div><h1>설정</h1></div><div class="tools">'+saveBar()+'</div></div><div style="max-width:760px;display:flex;flex-direction:column;gap:24px">';
+  var h='<div style="max-width:760px;margin:0 auto">'+noDb()+'<div class="hd"><div><div class="k">이 기기와 내 기록</div><h1>설정</h1></div><div class="tools">'+saveBar()+'</div></div><div style="display:flex;flex-direction:column;gap:24px">';
   h+=vProf();
   h+='<section class="card"><h3>화면</h3><div class="s" style="margin:2px 0 12px">이 기기에만 적용돼요. PC와 폰을 따로 정할 수 있어요.</div><div class="seg" role="radiogroup" aria-label="화면 모드">'+[['system','시스템 설정'],['light','라이트'],['dark','다크']].map(function(m){return'<button role="radio" aria-checked="'+(S.theme===m[0])+'" class="'+(S.theme===m[0]?'on':'')+'" data-act="theme" data-m="'+m[0]+'">'+m[1]+'</button>'}).join('')+'</div></section>';
   h+=vSync();
@@ -904,7 +903,7 @@ function vSettings(){
    '<div class="kv"><b>저장</b><span>'+(window.wnSync?'이 기기에 저장되고, Google로 로그인하면 내 Drive에도 보관돼요. 같은 계정으로 로그인하면 PC와 폰이 같은 기록을 봐요.':'내 claude.ai 계정에 저장돼요. 같은 계정으로 열면 PC와 폰이 같은 기록을 봐요. 다른 사람은 볼 수 없어요.')+'</span></div>'+
    '<div class="kv"><b>통독</b><span>창세기부터 하루 정한 장수씩 읽거나, 스캔한 통독표 날짜대로 읽어요. 읽은 장은 진도 화면에 칸으로 쌓여요. 며칠치를 한꺼번에 읽었다면 오늘 화면에서 한 번에 표시할 수 있어요.</span></div>'+
    '<div class="kv"><b>영상</b><span>주일 말씀에 유튜브 링크를 붙여 두면 버튼으로 열려요.</span></div></section>';
-  return h+'</div>';
+  return h+'</div></div>';
 }
 
 /* ---------- 렌더 / 이벤트 ---------- */
