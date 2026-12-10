@@ -91,6 +91,7 @@ textarea{resize:vertical;display:block}
 .frow:first-child{border-top:0}
 .frow>span{flex:0 0 64px;font-size:14px;color:var(--sub)}
 .frow input{background:transparent;padding:0}
+.frow>span.ro{flex:1 1 0;min-width:0;line-height:1.5;padding:12px 0;overflow-wrap:anywhere}
 .chk{display:flex;align-items:center;gap:14px;min-height:52px;border-top:1px solid var(--line)}
 .chk b{font-size:16px;font-weight:600;flex:1}
 .cb{width:44px;height:44px;margin:0 -9px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -816,7 +817,7 @@ function vPlan(){
 
 
 /* ---------- 설정 ---------- */
-var VER='1.7.0';
+var VER='1.7.1';
 function getMode(){try{return localStorage.getItem('wn-theme')||'system'}catch(e){return'system'}}
 function setMode(m){S.theme=m;try{localStorage.setItem('wn-theme',m)}catch(e){}applyTheme()}
 function applyTheme(){
