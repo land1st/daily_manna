@@ -84,7 +84,9 @@ button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit
 .lab small{font-weight:450;color:var(--sub);font-size:14px;margin-left:6px}
 textarea,input[type=text],input[type=date],input[type=number],input[type=url],select{width:100%;border:0;border-radius:10px;background:var(--bg);padding:11px 14px;line-height:1.65}
 input[type=text],input[type=date],input[type=number],input[type=url],select{min-height:44px;padding-top:0;padding-bottom:0}
-textarea{resize:vertical;display:block}
+textarea{resize:none;overflow:hidden;display:block}
+.qq{font-weight:700;color:var(--ink)}
+.qsv{display:flex;align-items:center;gap:14px;margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
 .ro{white-space:pre-wrap;line-height:1.7;font-size:15px;color:var(--ink2)}
 .ro.empty{color:var(--sub)}
 .frow{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line)}
@@ -474,8 +476,9 @@ function shell(){
 }
 function fld(k,v,rows,ph){
   if(ED())return'<textarea data-k="'+k+'" rows="'+rows+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+'>'+esc(v)+'</textarea>';
-  return v?'<div class="ro">'+esc(v)+'</div>':'<div class="ro empty">기록 없음</div>';
+  return v?'<div class="ro">'+qfmt(v)+'</div>':'<div class="ro empty">기록 없음</div>';
 }
+function qfmt(v){return v.split('\n').map(function(l){return/^\s*\d+\.\s/.test(l)?'<b class="qq">'+esc(l)+'</b>':esc(l)}).join('\n')}
 function inp(k,v,ph,type){
   if(ED())return'<input type="'+(type||'text')+'" data-k="'+k+'" value="'+esc(v)+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+'>';
   return'<span class="ro'+(v?'':' empty')+'">'+esc(v||'—')+'</span>';
@@ -644,6 +647,7 @@ function vToday(){
   h+='<label class="lab qh">느낀점</label>'+fld('qt.feel',q.feel||'',3);
   h+='<label class="lab qh">결단과 적용</label>'+fld('qt.apply',q.apply||'',3);
   if(q.pray)h+='<label class="lab qh">기도<small>이전 기록</small></label>'+fld('qt.pray',q.pray||'',2);
+  if(ED())h+='<div class="qsv"><button class="btn" data-act="qtsave">'+(isT?'오늘':kdate(d))+' 큐티 저장하기</button><span class="stat stat-save">'+esc(S.msg||'')+'</span></div>';
   h+='</section>';
   h+='<div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:24px">'+cardRead(d)+cardSunMini()+'</div></div>';
   return h;
@@ -817,7 +821,7 @@ function vPlan(){
 
 
 /* ---------- 설정 ---------- */
-var VER='1.7.1';
+var VER='1.7.2';
 function getMode(){try{return localStorage.getItem('wn-theme')||'system'}catch(e){return'system'}}
 function setMode(m){S.theme=m;try{localStorage.setItem('wn-theme',m)}catch(e){}applyTheme()}
 function applyTheme(){
@@ -969,13 +973,18 @@ function render(force){
   shell();
   document.getElementById('main').innerHTML=VIEWS[S.route]();
   var e=document.querySelectorAll('.stat-save');for(var i=0;i<e.length;i++)e[i].textContent=S.msg||'';
+  growAll();
 }
+function grow(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
+function growAll(){var a=document.querySelectorAll('#main textarea');for(var i=0;i<a.length;i++)grow(a[i])}
+window.addEventListener('resize',growAll);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(growAll);
 function route(){var h=(location.hash||'#today').slice(1);S.route=VIEWS[h]?h:'today';S.confirmDel=false;S.confReset=false;S.confYear=false;S.expText='';render(true);window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 if(mq.addEventListener)mq.addEventListener('change',function(){render(true)});
 
 document.getElementById('main').addEventListener('input',function(ev){
   var t=ev.target,k=t.dataset&&t.dataset.k;if(!k||!ED())return;
+  if(t.tagName==='TEXTAREA')grow(t);
   var v=t.value;
   if(k.indexOf('pf.')===0){S.prof[k.slice(3)]=v;saveProf();shell();return}
   if(k.indexOf('qt.')===0){var d=S.date,o=S.qt[d]||(S.qt[d]={date:d});o[k.slice(3)]=v;saveQt(d)}
@@ -1017,6 +1026,7 @@ document.addEventListener('click',function(ev){
   if(a==='plandel'){S.confDelPlan=true;render(true);return}
   if(a==='plandelno'){S.confDelPlan=false;render(true);return}
   if(a==='plandelgo'){doDelPlan();return}
+  if(a==='qtsave'){var qd=S.date;S.qt[qd]=S.qt[qd]||{date:qd};put('qt/'+qd,function(){return S.qt[qd]},0);var wq=W['qt/'+qd];if(wq)setTimeout(function(){stat('저장됨 · '+new Date().toTimeString().slice(0,5))},500);return}
   if(a==='bndel'){S.ban[+el.dataset.i]='';saveBan();render(true);return}
   if(a==='pfimgdel'){S.prof.img='';saveProf();shell();render(true);return}
   if(a==='moretg'){S.more=true;render(true);return}
