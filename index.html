@@ -684,7 +684,8 @@ function vVerses(q){
   return h;
 }
 var CALIC='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>';
-function hasQt(d){var q=S.qt[d];return!!(q&&(q.title||q.passage||q.observe||q.think||q.feel||q.apply))}
+function hasQt(d){var q=S.qt[d],u=S.sun[d];return!!((q&&(q.title||q.passage||q.observe||q.think||q.feel||q.apply))||(u&&(u.title||u.passage||sumText(u)||u.heart||u.action)))}
+function isSun(d){return pd(d).getDay()===0}
 function vCal(){
   var c=S.cal,y=c.y,m=c.m,first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
   var h='<div class="calov" data-act="calclose"><div class="calsh" role="dialog" aria-label="달력"><div class="calh"><button class="btn ghost sm" data-act="calmv" data-v="-1" aria-label="이전 달">‹</button><b>'+y+'년 '+(m+1)+'월</b><button class="btn ghost sm" data-act="calmv" data-v="1" aria-label="다음 달">›</button></div><div class="calg">';
@@ -717,7 +718,7 @@ function wrapTxt(c,t,mw){
   return out;
 }
 async function buildQtPages(d){
-  var q=S.qt[d]||{},W=1240,H=1754,M=96,CW=W-2*M,NAVY='#2C3E7A',INK='#23262F',pages=[],cvs,c,y;
+  var sun=isSun(d),q=sun?(S.sun[d]||{}):(S.qt[d]||{}),W=1240,H=1754,M=96,CW=W-2*M,NAVY='#2C3E7A',INK='#23262F',pages=[],cvs,c,y;
   try{if(document.fonts&&document.fonts.load){await document.fonts.load('700 30px Pretendard');await document.fonts.load('400 30px Pretendard')}}catch(e){}
   function np(){cvs=document.createElement('canvas');cvs.width=W;cvs.height=H;c=cvs.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);pages.push(cvs);y=M}
   function room(h){if(y+h>H-130)np()}
@@ -737,6 +738,7 @@ async function buildQtPages(d){
   var title=q.title||'',pass=q.passage||'';
   if(title){c.font='800 60px '+PDFF;wrapTxt(c,title,CW).forEach(function(l){line(l,'800 60px '+PDFF,'#14161C',82)})}
   if(pass){y+=4;line(pass,'650 36px '+PDFF,NAVY,56)}
+  if(sun&&q.preacher)line('설교 '+q.preacher,'500 30px '+PDFF,'#7A8094',48);
   y+=14;c.fillStyle='#E4E7F0';c.fillRect(M,y,CW,2);y+=18;
   if(q.verses&&q.verses.length){
     head('본문');
@@ -746,7 +748,7 @@ async function buildQtPages(d){
       y+=8;
     });
   }
-  [['내용관찰',q.observe],['연구와 묵상',q.think],['느낀점',q.feel],['결단과 적용',q.apply],['기도',q.pray]].forEach(function(s){
+  (sun?[['찬양대 찬양',q.choir],['말씀 요약',sumText(q)],['내 마음에 남은 말씀',q.heart],['이번 주 실천',q.action]]:[['내용관찰',q.observe],['연구와 묵상',q.think],['느낀점',q.feel],['결단과 적용',q.apply],['기도',q.pray]]).forEach(function(s){
     if(s[1]&&String(s[1]).trim()){head(s[0]);para(s[1],31,52,M,CW)}
   });
   var n=pages.length;
@@ -778,13 +780,13 @@ function pdfFrom(pages){
   return new Blob(parts,{type:'application/pdf'});
 }
 async function shareQtPdf(){
-  var d=S.date,q=S.qt[d]||{};
-  if(!(q.title||q.passage||q.observe||q.think||q.feel||q.apply||(q.verses&&q.verses.length))){stat('공유할 큐티 내용이 아직 없어요');return}
+  var d=S.date,q=isSun(d)?(S.sun[d]||{}):(S.qt[d]||{});
+  if(!hasQt(d)&&!(q.verses&&q.verses.length)){stat('공유할 내용이 아직 없어요');return}
   stat('PDF를 만들고 있어요…');
   try{
-    var blob=pdfFrom(await buildQtPages(d)),name='큐티 '+d+'.pdf',file=new File([blob],name,{type:'application/pdf'});
+    var blob=pdfFrom(await buildQtPages(d)),name=(isSun(d)?'주일 말씀 ':'큐티 ')+d+'.pdf',file=new File([blob],name,{type:'application/pdf'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file],title:'Daily Manna 큐티 '+kdate(d)});stat('PDF를 공유했어요');return}
+      try{await navigator.share({files:[file],title:'Daily Manna '+(isSun(d)?'주일 말씀 ':'큐티 ')+kdate(d)});stat('PDF를 공유했어요');return}
       catch(e){if(e&&e.name==='AbortError'){stat('');return}}
     }
     var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.target='_blank';document.body.appendChild(a);a.click();
@@ -795,9 +797,18 @@ async function shareQtPdf(){
 
 function vToday(){
   var d=S.date,isT=d===TODAY,q=S.qt[d]||{};
-  var h=noDb()+'<div class="hd"><div><div class="k">'+pd(d).getFullYear()+'년'+(isT?' · 오늘':'')+'</div><h1>'+kdate(d)+'</h1></div><div class="tools">'+saveBar()+
+  var h=noDb()+'<div class="hd"><div><div class="k">'+pd(d).getFullYear()+'년'+(isT?' · 오늘':'')+(isSun(d)?' · 주일':'')+'</div><h1>'+kdate(d)+'</h1></div><div class="tools">'+saveBar()+
    '<button class="btn ghost sm calbtn" data-act="calopen" aria-label="달력 열기">'+CALIC+'</button>'+(isT?'':'<button class="btn ghost sm" data-act="dtoday">오늘로</button>')+'</div></div>'+(ED()?'':vBanner())+'<div class="cols">';
   if(S.cal)h+=vCal();
+  if(isSun(d)){
+    S.selSun=d;var u=S.sun[d];
+    h+='<div style="flex:1.5 1 440px;min-width:0;display:flex;flex-direction:column;gap:20px">';
+    if(u)h+=sunCards(u);
+    else h+='<section class="card"><h3>주일 말씀</h3><div class="empty-st"><b>'+(isT?'오늘':kdate(d))+' 주일 말씀 기록이 아직 없어요</b>'+(ED()?'<button class="btn" style="margin-top:12px" data-act="sunstart">주일 말씀 기록 시작하기</button>':'PC에서 기록하면 여기에 보여요.')+'</div></section>';
+    if(u)h+='<div class="qsv" style="margin-top:0"><button class="btn ghost" data-act="qtpdf">PDF로 공유하기</button><span class="stat stat-save">'+esc(S.msg||'')+'</span></div>';
+    h+='</div><div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:24px">'+cardRead(d)+'</div></div>';
+    return h;
+  }
   h+='<section class="card" style="flex:1.5 1 440px"><h3>큐티</h3><label class="frow" style="margin-top:12px"><span>제목</span>'+inp('qt.title',q.title||'','예: 복음의 빛, 그리스도를 전파하라')+'</label>';
   h+='<label class="frow"><span>본문</span>'+inp('qt.passage',q.passage||'','예: 고린도후서 4:1~6')+'</label>';
   h+=vBq()+vVerses(q);
@@ -870,16 +881,7 @@ function sumText(s){
   return p.map(function(x,i){return(i+1)+'. '+String(x.t||'')+(x.d?'\n'+String(x.d):'')}).join('\n\n');
 }
 function ytOk(u){try{var x=new URL(u);return x.protocol==='https:'&&/(^|\.)(youtube\.com|youtu\.be)$/.test(x.hostname)}catch(e){return false}}
-function vSunday(){
-  var keys=Object.keys(S.sun).sort().reverse();
-  if(!S.selSun||!S.sun[S.selSun])S.selSun=keys[0]||null;
-  var s=S.selSun?S.sun[S.selSun]:null;
-  var h=noDb()+'<div class="hd"><div><div class="k">'+(s?kdate(s.date):'주일 설교')+'</div><h1>주일 말씀 요약</h1></div><div class="tools">'+saveBar()+'</div></div>';
-  if(!S.ready.s)return h+loading();
-  h+='<div class="cols"><div style="flex:1.6 1 460px;min-width:0;display:flex;flex-direction:column;gap:20px">';
-  if(!s){
-    h+='<section class="card"><div class="empty-st"><b>주일 말씀 기록이 아직 없어요</b>'+(ED()?'오른쪽에서 날짜를 고르고 새 기록을 만들어 보세요.':'PC에서 기록하면 여기에 보여요.')+'</div></section>';
-  }else{
+function sunCards(s){var h='';
     var id=s.date;
     h+='<section class="card" style="padding-top:8px;padding-bottom:8px"><label class="frow"><span>제목</span>'+(ED()?'<input type="text" data-k="sun.title" value="'+esc(s.title||'')+'" style="font-size:18px;font-weight:700" placeholder="설교 제목">':'<b style="font-size:18px">'+esc(s.title||'제목 없음')+'</b>')+'</label>'+
      '<label class="frow"><span>본문</span>'+inp('sun.passage',s.passage||'','예: 이사야 9:1–7')+'</label>'+
@@ -890,6 +892,18 @@ function vSunday(){
     h+='<section class="card"><h3>말씀 요약</h3><div style="margin-top:10px">'+(ED()?'<textarea data-k="sun.summary" rows="14" aria-label="말씀 요약" placeholder="설교 내용을 자유롭게 정리해 보세요">'+esc(sumText(s))+'</textarea>':(sumText(s)?'<div class="ro">'+esc(sumText(s))+'</div>':'<div class="ro empty">기록 없음</div>'))+'</div></section>';
     h+='<section class="card"><label class="lab" style="margin-top:0">내 마음에 남은 말씀</label>'+fld('sun.heart',s.heart||'',3)+'<label class="lab">이번 주 실천</label>'+fld('sun.action',s.action||'',2)+'</section>';
     if(ED())h+='<div><button class="btn ghost sm" data-act="'+(S.confirmDel?'delsun2':'delsun')+'">'+(S.confirmDel?'정말 삭제하기':'이 기록 삭제')+'</button>'+(S.confirmDel?' <button class="btn ghost sm" data-act="delcancel">취소</button>':'')+'</div>';
+  return h}
+function vSunday(){
+  var keys=Object.keys(S.sun).sort().reverse();
+  if(!S.selSun||!S.sun[S.selSun])S.selSun=keys[0]||null;
+  var s=S.selSun?S.sun[S.selSun]:null;
+  var h=noDb()+'<div class="hd"><div><div class="k">'+(s?kdate(s.date):'주일 설교')+'</div><h1>주일 말씀 요약</h1></div><div class="tools">'+saveBar()+'</div></div>';
+  if(!S.ready.s)return h+loading();
+  h+='<div class="cols"><div style="flex:1.6 1 460px;min-width:0;display:flex;flex-direction:column;gap:20px">';
+  if(!s){
+    h+='<section class="card"><div class="empty-st"><b>주일 말씀 기록이 아직 없어요</b>'+(ED()?'오른쪽에서 날짜를 고르고 새 기록을 만들어 보세요.':'PC에서 기록하면 여기에 보여요.')+'</div></section>';
+  }else{
+    h+=sunCards(s);
   }
   h+='</div><aside style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:24px">';
   if(ED())h+='<section class="card"><h3 style="font-size:18px">새 기록</h3><label class="lab" for="newd">주일 날짜</label><input id="newd" type="date" value="'+lastSunday()+'"><button class="btn" style="margin-top:12px;width:100%" data-act="newsun">만들기</button></section>';
@@ -980,7 +994,7 @@ function vPlan(){
 
 
 /* ---------- 설정 ---------- */
-var VER='1.8.0';
+var VER='1.8.1';
 function getMode(){try{return localStorage.getItem('wn-theme')||'system'}catch(e){return'system'}}
 function setMode(m){S.theme=m;try{localStorage.setItem('wn-theme',m)}catch(e){}applyTheme()}
 function applyTheme(){
@@ -1174,6 +1188,7 @@ document.addEventListener('click',function(ev){
   if(a==='glogout'){window.wnSync.logout();return}
   if(a==='gsync'){window.wnSync.now();return}
   if(a==='fulltg'){S.full=!S.full;render(true);return}
+  if(a==='sunstart'){var sd=S.date;if(!S.sun[sd]){S.sun[sd]={date:sd,title:'',passage:'',preacher:'',yt:'',choir:'',summary:'',heart:'',action:''};saveSun(sd)}S.selSun=sd;render(true);return}
   if(a==='qtpdf'){shareQtPdf();return}
   if(a==='share'){
     if(navigator.share){navigator.share({title:'Daily Manna',text:SHARE_TXT,url:SHARE_URL}).catch(function(e){if(e&&e.name!=='AbortError')shMsg('공유하지 못했어요. 링크 복사를 이용해 주세요')})}
