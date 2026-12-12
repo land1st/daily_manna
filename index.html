@@ -690,7 +690,7 @@ function vVerses(q){
   return h;
 }
 var CALIC='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>';
-function hasQt(d){var q=S.qt[d],u=S.sun[d];return!!((q&&(q.title||q.passage||q.observe||q.think||q.feel||q.apply))||(u&&(u.title||u.passage||sumText(u)||u.heart||u.action)))}
+function hasQt(d){var q=S.qt[d],u=S.sun[d];return!!((q&&(q.title||q.passage||q.observe||q.think||q.feel||q.apply))||(u&&(u.title||u.passage||sumText(u)||u.heart)))}
 function isSun(d){return pd(d).getDay()===0}
 function vCal(){
   var c=S.cal,y=c.y,m=c.m,first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
@@ -754,7 +754,7 @@ async function buildQtPages(d){
       y+=8;
     });
   }
-  (sun?[['찬양대 찬양',q.choir],['말씀 요약',sumText(q)],['내 마음에 남은 말씀',q.heart],['이번 주 실천',q.action]]:[['내용관찰',q.observe],['연구와 묵상',q.think],['느낀점',q.feel],['결단과 적용',q.apply],['기도',q.pray]]).forEach(function(s){
+  (sun?[['말씀 요약',sumText(q)],['내 마음에 남은 말씀',q.heart]]:[['내용관찰',q.observe],['연구와 묵상',q.think],['느낀점',q.feel],['결단과 적용',q.apply],['기도',q.pray]]).forEach(function(s){
     if(s[1]&&String(s[1]).trim()){head(s[0]);para(s[1],31,52,M,CW)}
   });
   var n=pages.length;
@@ -876,7 +876,7 @@ function cardSunMini(){
   var s=latestSun();
   if(!S.ready.s)return'';
   if(!s)return'<section class="card amber"><div class="s" style="color:var(--amber-ink);font-weight:650">지난 주일</div><div style="margin-top:6px">아직 기록한 주일 말씀이 없어요.</div><a href="#sunday" style="display:inline-flex;align-items:center;min-height:44px;font-weight:650;color:var(--acc)">주일 말씀 쓰러 가기</a></section>';
-  return'<section class="card amber"><div class="s" style="color:var(--amber-ink);font-weight:650">지난 주일 · '+kshort(s.date)+'</div><div style="font-size:18px;font-weight:720;letter-spacing:-.02em;margin:4px 0 6px">'+esc(s.title||'제목 없음')+'</div><div class="s" style="color:var(--ink2);line-height:1.65">'+esc(s.choir?'찬양대 · '+s.choir.split('\n')[0]:(s.passage||''))+'</div><a href="#sunday" style="display:inline-flex;align-items:center;min-height:44px;font-weight:650;color:var(--acc)">요약 전체 보기</a></section>';
+  return'<section class="card amber"><div class="s" style="color:var(--amber-ink);font-weight:650">지난 주일 · '+kshort(s.date)+'</div><div style="font-size:18px;font-weight:720;letter-spacing:-.02em;margin:4px 0 6px">'+esc(s.title||'제목 없음')+'</div><div class="s" style="color:var(--ink2);line-height:1.65">'+esc(s.passage||'')+'</div><a href="#sunday" style="display:inline-flex;align-items:center;min-height:44px;font-weight:650;color:var(--acc)">요약 전체 보기</a></section>';
 }
 
 /* ---------- 주일 말씀 ---------- */
@@ -894,9 +894,8 @@ function sunCards(s){var h='';
      '<label class="frow"><span>영상</span>'+(ED()?'<input type="url" data-k="sun.yt" value="'+esc(s.yt||'')+'" placeholder="유튜브 링크 붙여넣기">':(s.yt&&ytOk(s.yt)?'<a class="yt" href="'+esc(s.yt)+'" target="_blank" rel="noopener noreferrer">유튜브에서 보기</a>':'<span class="ro empty">—</span>'))+'</label>'+
      (ED()&&s.yt?(ytOk(s.yt)?'<div style="padding:0 0 12px 76px"><a class="yt" href="'+esc(s.yt)+'" target="_blank" rel="noopener noreferrer">유튜브에서 열기</a></div>':'<div class="s" style="padding:0 0 12px 76px;color:var(--err)">유튜브 주소(https://…)만 연결할 수 있어요.</div>'):'')+'</section>';
     var bv=vBq()+vVerses(s);if(bv)h+='<section class="card"><h3>성경 본문</h3>'+bv+'</section>';
-    h+='<section class="card amber"><label class="lab" for="choir" style="margin-top:0;color:var(--amber-ink)">찬양대 찬양</label>'+(ED()?'<textarea id="choir" data-k="sun.choir" rows="2" placeholder="찬양 제목 (여러 곡이면 줄을 바꿔 적어요)" style="font-size:17px;font-weight:650;background:var(--field)">'+esc(s.choir||'')+'</textarea>':(s.choir?'<div class="core" style="white-space:pre-wrap">'+esc(s.choir)+'</div>':'<div class="ro empty">기록 없음</div>'))+'</section>';
     h+='<section class="card"><h3>말씀 요약</h3><div style="margin-top:10px">'+(ED()?'<textarea data-k="sun.summary" rows="14" aria-label="말씀 요약" placeholder="설교 내용을 자유롭게 정리해 보세요">'+esc(sumText(s))+'</textarea>':(sumText(s)?'<div class="ro">'+esc(sumText(s))+'</div>':'<div class="ro empty">기록 없음</div>'))+'</div></section>';
-    h+='<section class="card"><label class="lab" style="margin-top:0">내 마음에 남은 말씀</label>'+fld('sun.heart',s.heart||'',3)+'<label class="lab">이번 주 실천</label>'+fld('sun.action',s.action||'',2)+'</section>';
+    h+='<section class="card"><label class="lab" style="margin-top:0">내 마음에 남은 말씀</label>'+fld('sun.heart',s.heart||'',3)+'</section>';
     if(ED())h+='<div><button class="btn ghost sm" data-act="'+(S.confirmDel?'delsun2':'delsun')+'">'+(S.confirmDel?'정말 삭제하기':'이 기록 삭제')+'</button>'+(S.confirmDel?' <button class="btn ghost sm" data-act="delcancel">취소</button>':'')+'</div>';
   h+='<div class="qsv" style="margin-top:0">'+(ED()?'<button class="btn" data-act="sunsave">주일 말씀 저장하기</button>':'')+'<button class="btn ghost" data-act="qtpdf">PDF로 공유하기</button><span class="stat stat-save">'+esc(S.msg||'')+'</span></div>';
   return h}
@@ -1001,7 +1000,7 @@ function vPlan(){
 
 
 /* ---------- 설정 ---------- */
-var VER='1.8.3';
+var VER='1.8.4';
 function getMode(){try{return localStorage.getItem('wn-theme')||'system'}catch(e){return'system'}}
 function setMode(m){S.theme=m;try{localStorage.setItem('wn-theme',m)}catch(e){}applyTheme()}
 function applyTheme(){
