@@ -648,8 +648,14 @@ function bibleRange(p){
   else lab=name+' '+sc+':'+sv+'~'+ec+':'+ev;
   return{label:lab,verses:out};
 }
+function bibTarget(){
+  if(S.route==='sunday'&&S.selSun&&S.sun[S.selSun])return{sun:1,id:S.selSun,o:S.sun[S.selSun]};
+  if(S.route==='today'&&isSun(S.date)&&S.sun[S.date])return{sun:1,id:S.date,o:S.sun[S.date]};
+  var d=S.date;return{sun:0,id:d,o:S.qt[d]||(S.qt[d]={date:d})};
+}
+function saveBibTarget(t){if(t.sun)saveSun(t.id);else saveQt(t.id)}
 function applyBible(label,verses){
-  var d=S.date,o=S.qt[d]||(S.qt[d]={date:d});o.passage=label;o.verses=verses;saveQt(d);S.bq={q:'',res:null,msg:''};render(true);
+  var t=bibTarget();t.o.passage=label;t.o.verses=verses;saveBibTarget(t);S.bq={q:'',res:null,msg:''};render(true);
 }
 function doBibleSearch(q){
   q=(q||'').trim();S.bq={q:q,res:null,msg:''};
@@ -780,7 +786,7 @@ function pdfFrom(pages){
   return new Blob(parts,{type:'application/pdf'});
 }
 async function shareQtPdf(){
-  var d=S.date,q=isSun(d)?(S.sun[d]||{}):(S.qt[d]||{});
+  var d=(S.route==='sunday'&&S.selSun)?S.selSun:S.date,q=isSun(d)?(S.sun[d]||{}):(S.qt[d]||{});
   if(!hasQt(d)&&!(q.verses&&q.verses.length)){stat('공유할 내용이 아직 없어요');return}
   stat('PDF를 만들고 있어요…');
   try{
@@ -805,7 +811,6 @@ function vToday(){
     h+='<div style="flex:1.5 1 440px;min-width:0;display:flex;flex-direction:column;gap:20px">';
     if(u)h+=sunCards(u);
     else h+='<section class="card"><h3>주일 말씀</h3><div class="empty-st"><b>'+(isT?'오늘':kdate(d))+' 주일 말씀 기록이 아직 없어요</b>'+(ED()?'<button class="btn" style="margin-top:12px" data-act="sunstart">주일 말씀 기록 시작하기</button>':'PC에서 기록하면 여기에 보여요.')+'</div></section>';
-    if(u)h+='<div class="qsv" style="margin-top:0"><button class="btn ghost" data-act="qtpdf">PDF로 공유하기</button><span class="stat stat-save">'+esc(S.msg||'')+'</span></div>';
     h+='</div><div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:24px">'+cardRead(d)+'</div></div>';
     return h;
   }
@@ -888,10 +893,12 @@ function sunCards(s){var h='';
      '<label class="frow"><span>설교자</span>'+inp('sun.preacher',s.preacher||'','이름 입력')+'</label>'+
      '<label class="frow"><span>영상</span>'+(ED()?'<input type="url" data-k="sun.yt" value="'+esc(s.yt||'')+'" placeholder="유튜브 링크 붙여넣기">':(s.yt&&ytOk(s.yt)?'<a class="yt" href="'+esc(s.yt)+'" target="_blank" rel="noopener noreferrer">유튜브에서 보기</a>':'<span class="ro empty">—</span>'))+'</label>'+
      (ED()&&s.yt?(ytOk(s.yt)?'<div style="padding:0 0 12px 76px"><a class="yt" href="'+esc(s.yt)+'" target="_blank" rel="noopener noreferrer">유튜브에서 열기</a></div>':'<div class="s" style="padding:0 0 12px 76px;color:var(--err)">유튜브 주소(https://…)만 연결할 수 있어요.</div>'):'')+'</section>';
+    var bv=vBq()+vVerses(s);if(bv)h+='<section class="card"><h3>성경 본문</h3>'+bv+'</section>';
     h+='<section class="card amber"><label class="lab" for="choir" style="margin-top:0;color:var(--amber-ink)">찬양대 찬양</label>'+(ED()?'<textarea id="choir" data-k="sun.choir" rows="2" placeholder="찬양 제목 (여러 곡이면 줄을 바꿔 적어요)" style="font-size:17px;font-weight:650;background:var(--field)">'+esc(s.choir||'')+'</textarea>':(s.choir?'<div class="core" style="white-space:pre-wrap">'+esc(s.choir)+'</div>':'<div class="ro empty">기록 없음</div>'))+'</section>';
     h+='<section class="card"><h3>말씀 요약</h3><div style="margin-top:10px">'+(ED()?'<textarea data-k="sun.summary" rows="14" aria-label="말씀 요약" placeholder="설교 내용을 자유롭게 정리해 보세요">'+esc(sumText(s))+'</textarea>':(sumText(s)?'<div class="ro">'+esc(sumText(s))+'</div>':'<div class="ro empty">기록 없음</div>'))+'</div></section>';
     h+='<section class="card"><label class="lab" style="margin-top:0">내 마음에 남은 말씀</label>'+fld('sun.heart',s.heart||'',3)+'<label class="lab">이번 주 실천</label>'+fld('sun.action',s.action||'',2)+'</section>';
     if(ED())h+='<div><button class="btn ghost sm" data-act="'+(S.confirmDel?'delsun2':'delsun')+'">'+(S.confirmDel?'정말 삭제하기':'이 기록 삭제')+'</button>'+(S.confirmDel?' <button class="btn ghost sm" data-act="delcancel">취소</button>':'')+'</div>';
+  h+='<div class="qsv" style="margin-top:0">'+(ED()?'<button class="btn" data-act="sunsave">주일 말씀 저장하기</button>':'')+'<button class="btn ghost" data-act="qtpdf">PDF로 공유하기</button><span class="stat stat-save">'+esc(S.msg||'')+'</span></div>';
   return h}
 function vSunday(){
   var keys=Object.keys(S.sun).sort().reverse();
@@ -994,7 +1001,7 @@ function vPlan(){
 
 
 /* ---------- 설정 ---------- */
-var VER='1.8.1';
+var VER='1.8.3';
 function getMode(){try{return localStorage.getItem('wn-theme')||'system'}catch(e){return'system'}}
 function setMode(m){S.theme=m;try{localStorage.setItem('wn-theme',m)}catch(e){}applyTheme()}
 function applyTheme(){
@@ -1038,7 +1045,7 @@ function sanitize(b){
   }
   Object.keys(b.qt||{}).forEach(function(k){if(!DRE.test(k))return;var q=b.qt[k]||{};o.qt[k]={date:k,title:cs(q.title),passage:cs(q.passage),hymn:cs(q.hymn),verses:cv(q.verses),observe:cs(q.observe),think:cs(q.think),feel:cs(q.feel),apply:cs(q.apply),pray:cs(q.pray)}});
   Object.keys(b.sunday||{}).forEach(function(k){if(!DRE.test(k))return;var q=b.sunday[k]||{};
-    o.sun[k]={date:k,title:cs(q.title),passage:cs(q.passage),preacher:cs(q.preacher),yt:ytOk(q.yt)?q.yt:'',choir:cs(q.choir),summary:cs(sumText(q)),heart:cs(q.heart),action:cs(q.action)}});
+    o.sun[k]={date:k,title:cs(q.title),passage:cs(q.passage),preacher:cs(q.preacher),yt:ytOk(q.yt)?q.yt:'',choir:cs(q.choir),summary:cs(sumText(q)),heart:cs(q.heart),action:cs(q.action),verses:cv(q.verses)}});
   Object.keys(b.archive||{}).forEach(function(k){if(!/^\d{4}$/.test(k))return;var a=b.archive[k]||{};
     o.arch[k]={year:+k,count:Math.min(TOT,Math.max(0,Math.floor(+a.count)||0)),completed:!!a.completed,done:(Array.isArray(a.done)?a.done:[]).map(vi).filter(Boolean),log:cleanLog(a.log),savedAt:+a.savedAt||0}});
   return o;
@@ -1207,11 +1214,12 @@ document.addEventListener('click',function(ev){
   if(a==='yearno'){S.confYear=false;render(true);return}
   if(a==='bsearch'){var bi=document.getElementById('bq');doBibleSearch(bi?bi.value:'');return}
   if(a==='bpick'){var bb=+el.dataset.b,bc=+el.dataset.c,bv=+el.dataset.v;applyBible(B[bb].name+' '+bc+':'+bv,[[String(bv),S.bible[bb][bc-1][bv-1]]]);return}
-  if(a==='bclear'){var qq=S.qt[S.date];if(qq){qq.verses=[];saveQt(S.date)}render(true);return}
+  if(a==='bclear'){var bt=bibTarget();bt.o.verses=[];saveBibTarget(bt);render(true);return}
   if(a==='bibledel'){S.bible=null;S.bibleMsg='등록을 삭제했어요';idbOp('readwrite',function(s){return s.delete('krv')}).catch(function(){});render(true);return}
   if(a==='plandel'){S.confDelPlan=true;render(true);return}
   if(a==='plandelno'){S.confDelPlan=false;render(true);return}
   if(a==='plandelgo'){doDelPlan();return}
+  if(a==='sunsave'){var sid=S.selSun;if(sid&&S.sun[sid]){put('sunday/'+sid,function(){return S.sun[sid]},0);setTimeout(function(){stat('저장됨 · '+new Date().toTimeString().slice(0,5))},500)}return}
   if(a==='qtsave'){var qd=S.date;S.qt[qd]=S.qt[qd]||{date:qd};put('qt/'+qd,function(){return S.qt[qd]},0);var wq=W['qt/'+qd];if(wq)setTimeout(function(){stat('저장됨 · '+new Date().toTimeString().slice(0,5))},500);return}
   if(a==='bndel'){S.ban[+el.dataset.i]='';saveBan();render(true);return}
   if(a==='pfimgdel'){S.prof.img='';saveProf();shell();render(true);return}
